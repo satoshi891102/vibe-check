@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Check — Solana Token Personality Analysis</title>
+<meta name="description" content="Paste any Solana token address and get its vibe analysis — personality, risk profile, zodiac sign, and more">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#08080d;--surface:#101018;--surface2:#181824;
+  --purple:#a855f7;--pink:#ec4899;--cyan:#22d3ee;--green:#10b981;
+  --text:#e8e6e3;--dim:#6b6b7b;
+}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;overflow-x:hidden}
+.orb{
+  position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;opacity:.12;z-index:0;
+}
+.orb-1{width:400px;height:400px;background:var(--purple);top:-100px;left:-100px}
+.orb-2{width:300px;height:300px;background:var(--pink);bottom:-50px;right:-50px}
+.container{max-width:640px;margin:0 auto;padding:2rem 1.25rem;position:relative;z-index:1}
+.hero{text-align:center;padding:3rem 0 2rem}
+.logo{font-size:3.5rem;margin-bottom:.25rem}
+h1{
+  font-size:2rem;font-weight:700;
+  background:linear-gradient(135deg,var(--purple),var(--pink),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.tagline{color:var(--dim);margin-top:.5rem;font-size:.95rem}
+.input-area{
+  margin-top:2rem;background:var(--surface);border:1px solid #222;
+  border-radius:16px;padding:1.5rem;transition:border-color .3s,box-shadow .3s;
+}
+.input-area:focus-within{border-color:var(--purple);box-shadow:0 0 40px rgba(168,85,247,.1)}
+.input-area label{display:block;font-size:.8rem;color:var(--dim);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.08em}
+.input-row{display:flex;gap:.75rem}
+.input-row input{
+  flex:1;background:var(--surface2);border:1px solid #2a2a3a;
+  border-radius:10px;padding:.85rem 1rem;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:.85rem;
+  outline:none;transition:border-color .2s;
+}
+.input-row input::placeholder{color:#444}
+.input-row input:focus{border-color:var(--purple)}
+.btn-vibe{
+  background:linear-gradient(135deg,var(--purple),var(--pink));
+  border:none;color:#fff;font-family:'Space Grotesk',sans-serif;
+  font-weight:600;font-size:.9rem;padding:.85rem 1.5rem;
+  border-radius:10px;cursor:pointer;white-space:nowrap;
+  transition:transform .15s,box-shadow .2s;
+}
+.btn-vibe:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(168,85,247,.3)}
+.btn-vibe:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.examples{margin-top:.75rem;font-size:.75rem;color:var(--dim)}
+.examples span{cursor:pointer;color:var(--purple);text-decoration:underline;text-decoration-color:transparent;transition:text-decoration-color .2s}
+.examples span:hover{text-decoration-color:var(--purple)}
+
+.loading{display:none;text-align:center;padding:3rem 0}
+.loading.active{display:block}
+.loading-spinner{font-size:2.5rem;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:.7}}
+.loading-text{color:var(--purple);font-weight:500;margin-top:1rem}
+.loading-sub{color:var(--dim);font-size:.8rem;margin-top:.5rem}
+
+.error{display:none;margin-top:1.5rem;padding:1rem 1.25rem;background:rgba(236,72,153,.08);border:1px solid rgba(236,72,153,.2);border-radius:10px;color:#f472b6;font-size:.85rem;text-align:center}
+.error.active{display:block}
+
+.results{display:none;margin-top:2rem}
+.results.active{display:block}
+
+/* Vibe Card */
+.vibe-card{
+  background:var(--surface);border:1px solid #222;border-radius:20px;
+  overflow:hidden;animation:slideUp .5s ease-out;position:relative;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.vibe-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(168,85,247,.05),rgba(236,72,153,.03),rgba(34,211,238,.02));
+  pointer-events:none;
+}
+.card-header{padding:1.5rem;text-align:center;position:relative}
+.token-symbol{font-size:1.8rem;font-weight:700;margin-bottom:.25rem}
+.token-name{color:var(--dim);font-size:.85rem}
+.zodiac{
+  display:inline-block;margin-top:.75rem;
+  font-size:2.5rem;filter:drop-shadow(0 0 15px rgba(168,85,247,.5));
+}
+.zodiac-label{font-size:.75rem;color:var(--purple);font-weight:500;margin-top:.25rem}
+
+/* Personality */
+.personality{padding:0 1.5rem 1.5rem;text-align:center}
+.personality-text{
+  font-size:1rem;line-height:1.6;color:var(--text);
+  font-style:italic;padding:1rem;
+  background:var(--surface2);border-radius:12px;
+  border-left:3px solid var(--purple);
+}
+
+/* Traits */
+.traits{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#222;margin:0}
+.trait{background:var(--surface);padding:1rem 1.25rem}
+.trait-label{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+.trait-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.trait-fill{height:100%;border-radius:3px;transition:width 1s ease-out}
+.trait-val{font-size:.75rem;color:var(--text);margin-top:.35rem;font-weight:500}
+
+/* Vibe Meter */
+.vibe-meter{padding:1.5rem;text-align:center;border-top:1px solid #222}
+.meter-label{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.75rem}
+.meter-bar{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;position:relative}
+.meter-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));transition:width 1.5s ease-out}
+.meter-value{font-size:1.5rem;font-weight:700;margin-top:.5rem;background:linear-gradient(135deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.meter-verdict{font-size:.8rem;color:var(--dim);margin-top:.25rem}
+
+/* Warning */
+.warning-strip{
+  padding:.75rem 1.5rem;border-top:1px solid #222;
+  font-size:.7rem;color:var(--dim);text-align:center;
+  background:rgba(255,255,255,.02);
+}
+
+.share-row{display:flex;gap:.75rem;margin-top:1.25rem;justify-content:center;flex-wrap:wrap}
+.btn-share{
+  background:var(--surface2);border:1px solid #2a2a3a;color:var(--text);
+  font-family:'Space Grotesk',sans-serif;font-size:.8rem;font-weight:500;
+  padding:.6rem 1.2rem;border-radius:8px;cursor:pointer;transition:all .2s;
+}
+.btn-share:hover{border-color:var(--purple);color:var(--purple)}
+.btn-again{
+  background:none;border:1px solid var(--purple);color:var(--purple);
+  font-family:'Space Grotesk',sans-serif;font-size:.8rem;font-weight:500;
+  padding:.6rem 1.2rem;border-radius:8px;cursor:pointer;transition:all .2s;
+}
+.btn-again:hover{background:var(--purple);color:#fff}
+
+.footer{text-align:center;margin-top:3rem;padding:1.5rem 0;border-top:1px solid #1a1a26}
+.footer a{color:var(--dim);font-size:.75rem;text-decoration:none;transition:color .2s}
+.footer a:hover{color:var(--purple)}
+
+@media(max-width:500px){
+  .logo{font-size:2.5rem}h1{font-size:1.5rem}
+  .input-row{flex-direction:column}
+  .traits{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="container">
+  <div class="hero">
+    <div class="logo">✨</div>
+    <h1>Vibe Check</h1>
+    <p class="tagline">What's the vibe of your token? Find out.</p>
+  </div>
+
+  <div class="input-area">
+    <label>Solana Token Address</label>
+    <div class="input-row">
+      <input type="text" id="tokenInput" placeholder="Paste token contract address..." spellcheck="false" autocomplete="off">
+      <button class="btn-vibe" id="vibeBtn" onclick="vibeCheck()">Check Vibe</button>
+    </div>
+    <p class="examples">Try: <span onclick="useEx('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')">$BONK</span> · <span onclick="useEx('EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')">$WIF</span> · <span onclick="useEx('7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr')">$POPCAT</span></p>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-spinner">🔮</div>
+    <p class="loading-text" id="loadingText">Reading the vibes...</p>
+    <p class="loading-sub" id="loadingSub">Channeling token energy</p>
+  </div>
+
+  <div class="error" id="error"></div>
+
+  <div class="results" id="results">
+    <div class="vibe-card" id="vibeCard">
+      <div class="card-header">
+        <div class="token-symbol" id="tokenSymbol">$TOKEN</div>
+        <div class="token-name" id="tokenName">Token Name</div>
+        <div class="zodiac" id="zodiac">♈</div>
+        <div class="zodiac-label" id="zodiacLabel">Aries — The Impulsive Moonshot</div>
+      </div>
+      <div class="personality">
+        <div class="personality-text" id="personalityText">Loading personality...</div>
+      </div>
+      <div class="traits" id="traitsGrid"></div>
+      <div class="vibe-meter">
+        <div class="meter-label">Overall Vibe Score</div>
+        <div class="meter-bar"><div class="meter-fill" id="meterFill" style="width:0"></div></div>
+        <div class="meter-value" id="vibeScore">0</div>
+        <div class="meter-verdict" id="vibeVerdict">Calculating...</div>
+      </div>
+      <div class="warning-strip">Entertainment only. Not financial advice. DYOR.</div>
+    </div>
+    <div class="share-row">
+      <button class="btn-share" onclick="shareX()">Share on X</button>
+      <button class="btn-share" onclick="screenshot()">Screenshot Card</button>
+      <button class="btn-again" onclick="resetUI()">Check Another</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="https://github.com/satoshi891102/vibe-check" target="_blank">Built by Basirah</a>
+  </div>
+</div>
+
+<script>
+const ZODIACS = [
+  {sign:"♈",name:"Aries",desc:"The Impulsive Moonshot",trait:"Sends it first, asks questions never"},
+  {sign:"♉",name:"Taurus",desc:"The Diamond Hands",trait:"Will hold through a 99% drawdown out of pure stubbornness"},
+  {sign:"♊",name:"Gemini",desc:"The Two-Faced Token",trait:"Pumps and dumps with equal enthusiasm"},
+  {sign:"♋",name:"Cancer",desc:"The Emotional Trader",trait:"Chart goes down 2%, community starts a support group"},
+  {sign:"♌",name:"Leo",desc:"The Main Character",trait:"Every holder thinks they discovered it first"},
+  {sign:"♍",name:"Virgo",desc:"The Audit Obsessed",trait:"Actually reads the smart contract (and still apes in)"},
+  {sign:"♎",name:"Libra",desc:"The Balanced Portfolio",trait:"Equally distributed between hope and copium"},
+  {sign:"♏",name:"Scorpio",desc:"The Shadowy Insider",trait:"Dev wallet moves at 3am, nobody questions it"},
+  {sign:"♐",name:"Sagittarius",desc:"The Degen Explorer",trait:"Found via a reply guy's reply guy on CT"},
+  {sign:"♑",name:"Capricorn",desc:"The Slow Rug",trait:"Looks legitimate until it very suddenly doesn't"},
+  {sign:"♒",name:"Aquarius",desc:"The Revolutionary",trait:"Whitepaper mentions 'paradigm shift' seven times"},
+  {sign:"♓",name:"Pisces",desc:"The Dreamer",trait:"Roadmap is just vibes and wishful thinking"},
+];
+
+const PERSONALITIES = [
+  "This token walks into every room like it owns the place. Loud, confident, probably overleveraged. The kind of asset that tweets 'we're so back' after a 3% bounce.",
+  "Quiet. Mysterious. The type that pumps 400% at 4am while you're sleeping. Has a cult following that communicates exclusively in emojis.",
+  "Unhinged energy. This token doesn't have a marketing strategy — it has a chaos strategy. Community vibes: group therapy meets casino floor.",
+  "Old soul energy. Been through three bear markets and still standing. Not flashy, but the holders have a knowing look in their eyes.",
+  "Pure degen bait. Beautiful chart, great name, zero utility. And honestly? That's the most honest thing in crypto right now.",
+  "This token radiates 'trust me bro' energy. The Telegram has 50,000 members and somehow they all type in caps lock.",
+  "Sophisticated exterior, unhinged interior. Like a Goldman Sachs analyst who secretly trades memecoins at 2am. Which is, frankly, most of them.",
+  "NPC energy. This token exists because someone forked something else and changed the name. Somehow has $2M in liquidity.",
+];
+
+const TRAIT_COLORS = {
+  "Degen Factor": "var(--pink)",
+  "Rug Risk": "#ef4444",
+  "Moon Potential": "var(--cyan)",
+  "Community Chaos": "var(--purple)",
+  "Diamond Hands Req.": "var(--green)",
+  "Meme Quality": "#f59e0b",
+};
+
+const VIBE_VERDICTS = [
+  [0, 20, "Dead vibes. Touch grass."],
+  [20, 40, "Mid at best. Not even worth the screenshot."],
+  [40, 60, "Acceptable degenerate behavior."],
+  [60, 80, "Vibes are immaculate. Proceed with caution."],
+  [80, 100, "Transcendent. This token has main character energy."],
+];
+
+let currentToken = {};
+
+function useEx(addr) { document.getElementById("tokenInput").value = addr; }
+
+function resetUI() {
+  document.getElementById("results").classList.remove("active");
+  document.getElementById("error").classList.remove("active");
+  document.getElementById("tokenInput").value = "";
+  document.getElementById("tokenInput").focus();
+}
+
+async function vibeCheck() {
+  const input = document.getElementById("tokenInput").value.trim();
+  if (!input || input.length < 32) {
+    showError("That doesn't look like a valid token address. Try again.");
+    return;
+  }
+
+  const btn = document.getElementById("vibeBtn");
+  btn.disabled = true;
+  document.getElementById("results").classList.remove("active");
+  document.getElementById("error").classList.remove("active");
+
+  const loading = document.getElementById("loading");
+  loading.classList.add("active");
+
+  const msgs = [
+    ["Reading the vibes...", "Channeling token energy"],
+    ["Analyzing on-chain aura...", "Consulting the blockchain spirits"],
+    ["Determining zodiac alignment...", "The stars are speaking"],
+    ["Generating personality profile...", "Almost there..."],
+  ];
+  let mi = 0;
+  const int = setInterval(() => {
+    mi = (mi + 1) % msgs.length;
+    document.getElementById("loadingText").textContent = msgs[mi][0];
+    document.getElementById("loadingSub").textContent = msgs[mi][1];
+  }, 1500);
+
+  try {
+    const data = await fetchTokenData(input);
+    await sleep(2500);
+    clearInterval(int);
+    loading.classList.remove("active");
+    displayVibe(data);
+  } catch (e) {
+    clearInterval(int);
+    loading.classList.remove("active");
+    showError("Couldn't read this token's vibes. Check the address and try again.");
+    console.error(e);
+  }
+  btn.disabled = false;
+}
+
+async function fetchTokenData(address) {
+  const data = { address, symbol: "???", name: "Unknown Token", price: 0, priceChange: 0, volume: 0, liquidity: 0, txns: 0, age: 0 };
+
+  try {
+    const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${address}`);
+    const json = await res.json();
+    if (json.pairs && json.pairs.length > 0) {
+      const pair = json.pairs[0];
+      data.symbol = pair.baseToken?.symbol || "???";
+      data.name = pair.baseToken?.name || "Unknown Token";
+      data.price = parseFloat(pair.priceUsd || 0);
+      data.priceChange = pair.priceChange?.h24 || 0;
+      data.volume = pair.volume?.h24 || 0;
+      data.liquidity = pair.liquidity?.usd || 0;
+      data.txns = (pair.txns?.h24?.buys || 0) + (pair.txns?.h24?.sells || 0);
+      data.age = pair.pairCreatedAt ? Math.floor((Date.now() - pair.pairCreatedAt) / 86400000) : 0;
+    }
+  } catch (e) {
+    // Fallback
+    data.symbol = address.slice(0, 4).toUpperCase();
+    data.name = "Mystery Token";
+  }
+
+  currentToken = data;
+  return data;
+}
+
+function displayVibe(data) {
+  document.getElementById("tokenSymbol").textContent = "$" + data.symbol;
+  document.getElementById("tokenName").textContent = data.name;
+
+  // Zodiac based on address hash
+  const hash = simpleHash(data.address);
+  const z = ZODIACS[hash % ZODIACS.length];
+  document.getElementById("zodiac").textContent = z.sign;
+  document.getElementById("zodiacLabel").textContent = `${z.name} — ${z.desc}`;
+
+  // Personality
+  const personality = PERSONALITIES[hash % PERSONALITIES.length];
+  document.getElementById("personalityText").textContent = `"${personality}"`;
+
+  // Traits
+  const traits = generateTraits(data, hash);
+  const grid = document.getElementById("traitsGrid");
+  grid.innerHTML = "";
+  for (const [label, value] of Object.entries(traits)) {
+    const color = TRAIT_COLORS[label] || "var(--purple)";
+    grid.innerHTML += `
+      <div class="trait">
+        <div class="trait-label">${label}</div>
+        <div class="trait-bar"><div class="trait-fill" style="width:0;background:${color}" data-width="${value}%"></div></div>
+        <div class="trait-val">${value}/100</div>
+      </div>`;
+  }
+
+  // Animate trait bars
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      grid.querySelectorAll(".trait-fill").forEach(el => {
+        el.style.width = el.dataset.width;
+      });
+    }, 100);
+  });
+
+  // Vibe score
+  const vibeScore = Math.floor(Object.values(traits).reduce((a, b) => a + b, 0) / Object.values(traits).length);
+  document.getElementById("meterFill").style.width = vibeScore + "%";
+  document.getElementById("vibeScore").textContent = vibeScore + "/100";
+  const verdict = VIBE_VERDICTS.find(v => vibeScore >= v[0] && vibeScore < v[1]) || VIBE_VERDICTS[4];
+  document.getElementById("vibeVerdict").textContent = verdict[2];
+
+  document.getElementById("results").classList.add("active");
+}
+
+function generateTraits(data, hash) {
+  // Mix real data with deterministic randomness for fun
+  const degenFactor = clamp(Math.floor((data.volume / Math.max(data.liquidity, 1)) * 20 + (hash % 30) + 20), 5, 98);
+  const rugRisk = data.liquidity < 10000 ? clamp(70 + (hash % 25), 60, 98) : clamp(20 + (hash % 40), 10, 75);
+  const moonPot = clamp(Math.floor(Math.abs(data.priceChange) / 2 + (hash % 40) + 15), 5, 98);
+  const chaos = clamp(Math.floor(data.txns / 50 + (hash % 35) + 15), 10, 98);
+  const diamond = clamp(data.age > 30 ? 60 + (hash % 30) : 20 + (hash % 40), 10, 98);
+  const meme = clamp((hash * 7) % 90 + 10, 10, 98);
+
+  return {
+    "Degen Factor": degenFactor,
+    "Rug Risk": rugRisk,
+    "Moon Potential": moonPot,
+    "Community Chaos": chaos,
+    "Diamond Hands Req.": diamond,
+    "Meme Quality": meme,
+  };
+}
+
+function simpleHash(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function showError(msg) {
+  const el = document.getElementById("error");
+  el.textContent = msg;
+  el.classList.add("active");
+}
+
+function shareX() {
+  const z = document.getElementById("zodiacLabel").textContent;
+  const score = document.getElementById("vibeScore").textContent;
+  const text = `✨ Vibe Check: $${currentToken.symbol}\n\n${z}\nVibe Score: ${score}\n\nCheck your token's vibe:`;
+  window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`, "_blank");
+}
+
+function screenshot() {
+  // Fallback: copy shareable text
+  const z = document.getElementById("zodiacLabel").textContent;
+  const score = document.getElementById("vibeScore").textContent;
+  const p = document.getElementById("personalityText").textContent;
+  const text = `✨ $${currentToken.symbol} Vibe Check\n${z}\nScore: ${score}\n${p}`;
+  navigator.clipboard.writeText(text).then(() => {
+    event.target.textContent = "Copied!";
+    setTimeout(() => event.target.textContent = "Screenshot Card", 2000);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+document.getElementById("tokenInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") vibeCheck();
+});
+</script>
+</body>
+</html>
